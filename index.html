@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>七五AI - AI个性化贺卡生成</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#9C6644">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;background:#F8F5F0;color:#333;padding-bottom:40px}
+.container{max-width:740px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:18px;padding:22px;box-shadow:0 4px 12px rgba(0,0,0,0.05);margin-bottom:18px}
+.header{display:flex;justify-content:space-between;align-items:center;padding:10px 0 20px}
+.logo{font-size:26px;font-weight:700;color:#9C6644}
+.points{font-weight:600;color:#E97451;font-size:17px}
+.title{font-size:20px;font-weight:600;color:#9C6644;margin-bottom:14px}
+.label{font-weight:500;margin-bottom:6px;display:block}
+input,select,textarea{width:100%;padding:14px 16px;border:1px solid #E6DCD2;border-radius:14px;margin-bottom:12px;background:#fff;font-size:15px}
+textarea{resize:vertical;height:80px}
+.btn{background:#9C6644;color:#fff;border:none;border-radius:14px;padding:16px;font-size:16px;font-weight:500;width:100%;margin-top:10px;cursor:pointer}
+.btn-outline{background:transparent;border:1px solid #9C6644;color:#9C6644}
+.btn:disabled{opacity:0.6}
+.upload-box{border:2px dashed #DBC7B5;border-radius:16px;padding:32px 16px;text-align:center;cursor:pointer;margin-bottom:14px}
+.upload-box input{display:none}
+.tag-group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tag{padding:9px 13px;border:1px solid #E6DCD2;border-radius:12px;cursor:pointer;font-size:14px}
+.tag.active{background:#9C6644;color:#fff}
+.loading{display:none;text-align:center;padding:24px 0}
+.spinner{width:34px;height:34px;border:3px solid #EAE2D9;border-top:3px solid #9C6644;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)} }
+.result-img{max-width:100%;border-radius:16px;margin:14px 0;display:none}
+.package{padding:18px;border:1px solid #E6DCD2;border-radius:16px;margin-bottom:14px}
+.package-price{font-size:22px;font-weight:700;color:#E97451;margin-bottom:6px}
+.pwa-banner{background:#FFF6E8;border-radius:14px;padding:14px;text-align:center;margin-bottom:18px}
+.history-item{margin-bottom:14px}
+.history-item img{width:100%;border-radius:14px}
+.history-item small{color:#666}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="logo">七五AI</div>
+    <div class="points" id="pointDisplay">20 点</div>
+  </div>
+
+  <div class="pwa-banner" id="pwaBanner">
+    点击右上角「添加到主屏幕」，使用更像APP
+  </div>
+
+  <div class="card">
+    <div class="title">制作AI贺卡（单页完成）</div>
+    <div class="upload-box" id="uploadArea">
+      <input type="file" id="fileInput" accept="image/jpeg,image/png" max="8MB">
+      点击上传照片（JPG/PNG，≤8MB）
+    </div>
+
+    <div class="label">选择节日</div>
+    <select id="festival">
+      <option value="生日">生日</option>
+      <option value="圣诞节">圣诞节</option>
+      <option value="新年">新年</option>
+      <option value="农历新年">农历新年</option>
+      <option value="复活节">复活节</option>
+      <option value="万圣节">万圣节</option>
+      <option value="毕业">毕业</option>
+      <option value="宝宝出生">宝宝出生</option>
+      <option value="退休">退休</option>
+      <option value="结婚">结婚</option>
+      <option value="纪念日">纪念日</option>
+      <option value="其他">其他（自填）</option>
+    </select>
+    <input type="text" id="festivalCustom" placeholder="自定义节日">
+
+    <div class="label">风格分类</div>
+    <select id="styleCategory">
+      <option value="character">角色变身类（保留人脸）</option>
+      <option value="art">艺术插画类</option>
+    </select>
+
+    <div class="label">选择风格</div>
+    <select id="styleSelect"></select>
+
+    <div class="label">装饰（可多选）</div>
+    <div class="tag-group" id="decorGroup">
+      <div class="tag">气球</div>
+      <div class="tag">爱心</div>
+      <div class="tag">烟花</div>
+      <div class="tag">花朵</div>
+      <div class="tag">星星</div>
+      <div class="tag">丝带</div>
+      <div class="tag">彩灯</div>
+      <div class="tag">礼物</div>
+    </div>
+
+    <div class="label">祝福语</div>
+    <textarea id="blessing" placeholder="输入祝福文字"></textarea>
+
+    <div class="label">额外说明（选填）</div>
+    <textarea id="extra" placeholder="如：竖版、高清、温暖色调、贺卡构图"></textarea>
+
+    <button class="btn" id="generateBtn">生成贺卡（消耗10点）</button>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>正在调用 AI 生成，约40–60秒…</p>
+    </div>
+
+    <img class="result-img" id="resultImage">
+    <button class="btn btn-outline" id="downloadBtn" style="display:none">下载 / 分享图片</button>
+  </div>
+
+  <div class="card">
+    <div class="title">购买点数</div>
+    <div class="package">
+      <div class="package-price">¥28</div>
+      <p>150 点</p>
+      <button class="btn btn-outline payBtn" data-points="150">微信支付（测试）</button>
+    </div>
+    <div class="package">
+      <div class="package-price">HK$98</div>
+      <p>600 点</p>
+      <button class="btn btn-outline payBtn" data-points="600">微信支付（测试）</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="title">最近生成</div>
+    <div id="historyList">暂无记录</div>
+  </div>
+</div>
+
+<script>
+let user = JSON.parse(localStorage.getItem('user75ai')) || {
+  points: 20,
+  history: []
+}
+function saveUser() {
+  localStorage.setItem('user75ai', JSON.stringify(user))
+  document.getElementById('pointDisplay').innerText = user.points + ' 点'
+}
+saveUser()
+
+const styleData = {
+  character: [
+    "清新写实","韩系肖像","法式温柔","日系清新","美式肖像",
+    "杂志封面","高级感写真","暖光人像","电影感","治愈系",
+    "质感特写","温柔光影","简约干净","文艺氛围","温柔风",
+    "自然写实","精致人像","柔和光影","生活感","高级质感"
+  ],
+  art: [
+    "日系动漫","水彩手绘","国潮插画","3D卡通","治愈插画",
+    "扁平插画","赛博朋克","水墨国风","油画质感","像素风",
+    "Q版卡通","梦幻童话","赛博水墨","线条手绘","厚涂风",
+    "低多边形","浮世绘","剪纸风","柔光插画","复古胶片"
+  ]
+}
+
+const styleCat = document.getElementById('styleCategory')
+const styleSel = document.getElementById('styleSelect')
+function loadStyles() {
+  styleSel.innerHTML = ''
+  styleData[styleCat.value].forEach(s => {
+    const opt = document.createElement('option')
+    opt.value = s
+    opt.innerText = s
+    styleSel.appendChild(opt)
+  })
+}
+styleCat.onchange = loadStyles
+loadStyles()
+
+document.querySelectorAll('.tag').forEach(t => {
+  t.onclick = () => t.classList.toggle('active')
+})
+
+document.getElementById('uploadArea').onclick = () => {
+  document.getElementById('fileInput').click()
+}
+
+const ACCESS_KEY = "AJPKg3NkRgGhnmagNCgCYAAGeEbM8bJb"
+const SECRET_KEY = "tEFdARbHeTngaKhtHQhbJKFeryAKtgCd"
+
+const generateBtn = document.getElementById('generateBtn')
+const loading = document.getElementById('loading')
+const resultImage = document.getElementById('resultImage')
+const downloadBtn = document.getElementById('downloadBtn')
+
+generateBtn.onclick = async () => {
+  if(user.points < 10){ alert('点数不足'); return }
+  if(!document.getElementById('fileInput').files[0]){ alert('请上传照片'); return }
+
+  user.points -= 10
+  saveUser()
+  generateBtn.disabled = true
+  loading.style.display = 'block'
+  resultImage.style.display = 'none'
+  downloadBtn.style.display = 'none'
+
+  const fest = document.getElementById('festival').value
+  const festCustom = document.getElementById('festivalCustom').value
+  const cat = styleCat.value
+  const style = styleSel.value
+  const blessing = document.getElementById('blessing').value
+  const extra = document.getElementById('extra').value
+  const decors = Array.from(document.querySelectorAll('.tag.active')).map(i=>i.innerText)
+
+  let prompt = ''
+  if(cat === 'character') prompt += 'Keep the face identical, '
+  prompt += `${style}风格，${fest||festCustom}主题，装饰：${decors.join('、')}，文字：${blessing}，${extra}，高清贺卡，节日氛围，温暖色调`
+
+  try {
+    const file = document.getElementById('fileInput').files[0]
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = async () => {
+      const res = await fetch("https://api.kkkgo.org/api/75ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image: reader.result,
+          prompt: prompt,
+          access_key: ACCESS_KEY,
+          secret_key: SECRET_KEY
+        })
+      })
+
+      const data = await res.json()
+      if(data.image_url){
+        resultImage.src = data.image_url
+        resultImage.style.display = 'block'
+        downloadBtn.style.display = 'block'
+
+        user.history.unshift({
+          time: new Date().toLocaleString(),
+          url: data.image_url
+        })
+        if(user.history.length>20) user.history = user.history.slice(0,20)
+        saveUser()
+        renderHistory()
+      }else{
+        throw new Error("生成失败")
+      }
+    }
+  } catch (e) {
+    user.points += 10
+    saveUser()
+    alert("生成失败，已退回10点")
+    console.error(e)
+  } finally {
+    loading.style.display = 'none'
+    generateBtn.disabled = false
+  }
+}
+
+downloadBtn.onclick = async () => {
+  const url = resultImage.src
+  if(navigator.share){
+    try{ await navigator.share({title:"七五AI贺卡",url}) }catch{}
+  }else{
+    const a = document.createElement('a')
+    a.href=url; a.download='七五AI贺卡.jpg'
+    a.click()
+  }
+}
+
+document.querySelectorAll('.payBtn').forEach(b=>{
+  b.onclick = ()=>{
+    const add = parseInt(b.dataset.points)
+    alert("支付成功：已到账 "+add+" 点")
+    user.points += add
+    saveUser()
+  }
+})
+
+function renderHistory(){
+  const el = document.getElementById('historyList')
+  if(user.history.length===0){ el.innerHTML='暂无记录'; return }
+  el.innerHTML = ''
+  user.history.slice(0,8).forEach(item=>{
+    const d = document.createElement('div')
+    d.className = 'history-item'
+    d.innerHTML = `<img src="${item.url}"><br><small>${item.time}</small>`
+    el.appendChild(d)
+  })
+}
+renderHistory()
+</script>
+</body>
+</html>
